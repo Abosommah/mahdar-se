@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>نموذج حماية المرافق (رقم 2) - محضر مخالفة</title>
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --card: #ffffff;
+      --ink: #14212b;
+      --muted: #5a6a78;
+      --brand: #0f5c4c;
+      --brand-2: #187a65;
+      --line: #d4dce3;
+      --danger: #b42318;
+      --ok: #067647;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    header {
+      background: var(--brand);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: 18px; font-weight: 700; }
+    header .meta { font-size: 13px; opacity: 0.92; }
+    .container { max-width: 1020px; margin: 20px auto; padding: 0 14px 40px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; color: var(--ink); }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--ink);
+    }
+    textarea { min-height: 90px; resize: vertical; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    button {
+      border: 0;
+      border-radius: 7px;
+      padding: 9px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--brand);
+      color: #fff;
+    }
+    button:hover { background: var(--brand-2); }
+    button.secondary { background: #e6ecf1; color: var(--ink); }
+    button.danger { background: var(--danger); color: #fff; }
+    .status { font-size: 13px; margin-top: 10px; padding: 8px 12px; border-radius: 7px; display: none; }
+    .status.show { display: block; }
+    .status.ok { background: #ecfdf3; color: var(--ok); border: 1px solid #abefc6; }
+    .status.err { background: #fef3f2; color: var(--danger); border: 1px solid #fecdca; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { border: 1px solid var(--line); padding: 8px; text-align: right; }
+    th { background: #f0f4f7; }
+    .hidden { display: none !important; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab-btn.active { outline: 2px solid var(--ink); }
+    @page { size: A4 portrait; margin: 12mm; }
+    @media print {
+      header, .no-print, .tabs, #usersCard, #recordsCard, #authCard { display: none !important; }
+      body { background: #fff; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .card { border: 1px solid #999; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>نموذج حماية المرافق (رقم 2) — محضر مخالفة</h1>
+      <div class="meta" id="sessionBar">غير مسجل الدخول</div>
+    </div>
+    <div class="no-print">
+      <button class="secondary" id="logoutBtn" onclick="logout()" style="display:none;">تسجيل الخروج</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <!-- تسجيل الدخول -->
+    <section class="card" id="authCard">
+      <h2 style="margin-top:0;">تسجيل الدخول</h2>
+      <div class="grid">
+        <div>
+          <label for="loginEmpId">الرقم الوظيفي</label>
+          <input id="loginEmpId" type="text" inputmode="numeric" autocomplete="off" placeholder="أدخل الرقم الوظيفي" />
+        </div>
+        <div>
+          <label for="loginPin">الرمز السري (4 أرقام)</label>
+          <input id="loginPin" type="password" inputmode="numeric" autocomplete="off" placeholder="••••" />
+        </div>
+      </div>
+      <div class="actions">
+        <button onclick="handleLogin()">دخول</button>
+      </div>
+      <div id="authStatus" class="status"></div>
+    </section>
+
+    <!-- التطبيق بعد الدخول -->
+    <div id="appShell" class="hidden">
+      <div class="tabs no-print">
+        <button class="tab-btn active" id="tabFormBtn" onclick="switchTab('form')">المحضر</button>
+        <button class="tab-btn secondary" id="tabRecordsBtn" onclick="switchTab('records')">السجلات المحفوظة</button>
+        <button class="tab-btn secondary" id="tabUsersBtn" onclick="switchTab('users')">إدارة المستخدمين</button>
+      </div>
+
+      <!-- نموذج المحضر -->
+      <section class="card" id="formCard">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
+          <h2 style="margin:0;">بيانات المحضر</h2>
+          <div style="font-size:13px;color:var(--muted);">
+            رقم المحضر: <strong id="seqDisplay">جديد</strong> | آخر حفظ: <strong id="savedAtDisplay">—</strong>
+          </div>
+        </div>
+        <hr style="border:0;border-top:1px solid var(--line);margin:12px 0;" />
+
+        <div class="grid">
+          <div>
+            <label for="seqCode">الرمز التسلسلي</label>
+            <input id="seqCode" type="text" placeholder="مثال: SE-2026-001" />
+          </div>
+          <div>
+            <label for="region">المنطقة / المحافظة</label>
+            <input id="region" type="text" placeholder="مثال: جازان / الداير / فيفا" />
+          </div>
+          <div>
+            <label for="feeder">المغذي / المحطة</label>
+            <input id="feeder" type="text" placeholder="مثال: B311" />
+          </div>
+          <div>
+            <label for="workOrder">رقم أمر العمل / المشروع</label>
+            <input id="workOrder" type="text" placeholder="مثال: 234001006" />
+          </div>
+          <div>
+            <label for="contractor">اسم المقاول أو المتسبب</label>
+            <input id="contractor" type="text" placeholder="أدخل اسم الجهة أو المقاول" />
+          </div>
+          <div>
+            <label for="violationType">نوع المخالفة</label>
+            <select id="violationType">
+              <option value="حفر بدون تصريح">حفر بدون تصريح</option>
+              <option value="تضرر كابل أرضي">تضرر كابل أرضي</option>
+              <option value="تعدٍ على حرم الشبكة">تعدٍ على حرم الشبكة</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </div>
+          <div>
+            <label for="incidentDate">تاريخ الواقعة</label>
+            <input id="incidentDate" type="date" />
+          </div>
+          <div>
+            <label for="statusField">الحالة</label>
+            <select id="statusField">
+              <option value="submitted">معتمد / مرفوع</option>
+              <option value="draft">مسودة</option>
+              <option value="closed">مغلق</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <label for="locationDesc">وصف الموقع والإحداثيات</label>
+          <input id="locationDesc" type="text" placeholder="الشارع، المعلم، أو الإحداثيات" />
+        </div>
+
+        <div style="margin-top:12px;">
+          <label for="notes">تفاصيل المخالفة والإجراءات المتخذة</label>
+          <textarea id="notes" placeholder="اكتب وصفاً دقيقاً للمخالفة والوضع الميداني..."></textarea>
+        </div>
+
+        <div class="grid" style="margin-top:12px;">
+          <div>
+            <label for="inspectorName">اسم المراقب / المعد</label>
+            <input id="inspectorName" type="text" placeholder="الاسم الثلاثي" />
+          </div>
+          <div>
+            <label for="reviewerName">المراجعة / الاعتماد</label>
+            <input id="reviewerName" type="text" placeholder="اسم المسؤول" />
+          </div>
+        </div>
+
+        <div class="actions no-print">
+          <button onclick="saveViolation()">حفظ سحابي</button>
+          <button class="secondary" onclick="newViolation()">محضر جديد</button>
+          <button class="secondary" onclick="shareRecordLink()">نسخ رابط المحضر</button>
+          <button class="secondary" onclick="window.print()">طباعة / PDF (A4)</button>
+        </div>
+        <div id="formStatus" class="status"></div>
+      </section>
+
+      <!-- السجلات المحفوظة -->
+      <section class="card hidden" id="recordsCard">
+        <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;align-items:center;">
+          <h2 style="margin:0;">المحاضر المحفوظة في السحابة</h2>
+          <div class="actions" style="margin:0;">
+            <button class="secondary" onclick="refreshRecords()">تحديث</button>
+            <button class="secondary" onclick="exportJson()">تصدير JSON</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>الرمز</th>
+                <th>المقاول / الجهة</th>
+                <th>المغذي</th>
+                <th>الحالة</th>
+                <th>آخر تحديث</th>
+                <th>إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="recordsBody"></tbody>
+          </table>
+        </div>
+        <div id="recordsStatus" class="status"></div>
+      </section>
+
+      <!-- إدارة المستخدمين -->
+      <section class="card hidden" id="usersCard">
+        <h2 style="margin-top:0;">إدارة المستخدمين</h2>
+        <div class="grid">
+          <div>
+            <label for="newEmpId">الرقم الوظيفي</label>
+            <input id="newEmpId" type="text" inputmode="numeric" placeholder="مثال: 114193" />
+          </div>
+          <div>
+            <label for="newEmpName">الاسم</label>
+            <input id="newEmpName" type="text" placeholder="اسم الموظف" />
+          </div>
+          <div>
+            <label for="newEmpRole">الصلاحية</label>
+            <select id="newEmpRole">
+              <option value="both">إدخال ومراجعة</option>
+              <option value="admin">مدير / صلاحية كاملة</option>
+              <option value="operator">مراقب ميداني</option>
+            </select>
+          </div>
+          <div>
+            <label for="newEmpPin">الرمز السري (4 أرقام)</label>
+            <input id="newEmpPin" type="password" inputmode="numeric" placeholder="••••" />
+          </div>
+        </div>
+        <div class="actions">
+          <button onclick="addOrUpdateUser()">حفظ / تحديث المستخدم</button>
+          <button class="secondary" onclick="refreshUsers()">تحديث القائمة</button>
+        </div>
+        <div id="usersStatus" class="status"></div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>الرقم الوظيفي</th>
+                <th>الاسم</th>
+                <th>الصلاحية</th>
+              </tr>
+            </thead>
+            <tbody id="usersBody"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    // إعدادات Supabase لمشروع mahdar-se
+    const SB_URL = 'https://pulcczwtvxkfvijucty.supabase.co';
+    const SB_KEY = 'sb_publishable_f9nJEhkk1nxsB3Eh3bVOKw_uUKqFb8A';
+
+    const DEFAULT_ADMIN = {
+      emp_id: '114192',
+      name: 'أحمد أبوصمه',
+      role: 'admin',
+      pin: '0000'
+    };
+
+    const LS_VIOLATIONS = 'se_violations_backup_v2';
+    const LS_USERS = 'se_users_backup_v2';
+    const LS_SESSION = 'se_session_v2';
+
+    let currentUser = null;
+    let currentRecordId = null;
+    let cachedViolations = [];
+    let cachedUsers = [];
+
+    const sbHeaders = () => ({
+      'apikey': SB_KEY,
+      'Authorization': `Bearer ${SB_KEY}`,
+      'Content-Type': 'application/json',
+      'Prefer': 'resolution=merge-duplicates,return=representation'
+    });
+
+    function setStatus(id, msg, isError = false) {
+      const el = document.getElementById(id);
+      el.textContent = msg;
+      el.className = `status show ${isError ? 'err' : 'ok'}`;
+    }
+
+    async function hashPin(pin) {
+      const clean = String(pin || '').trim();
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(clean));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    function isCloudConfigured() {
+      return SB_KEY && !SB_KEY.includes('الصق_مفتاح');
+    }
+
+    async function listUsersCloud() {
+      if (!isCloudConfigured()) throw new Error('لم يتم لصق مفتاح Publishable key بعد');
+      const res = await fetch(`${SB_URL}/rest/v1/se_users?select=emp_id,name,role,pin_hash`, {
+        headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
+      });
+      if (!res.ok) throw new Error('تعذر جلب المستخدمين من قاعدة البيانات');
+      return await res.json();
+    }
+
+    async function upsertUserCloud(empId, name, role, pin) {
+      if (!isCloudConfigured()) throw new Error('لم يتم لصق مفتاح Publishable key بعد');
+      const pinHash = await hashPin(pin);
+      const res = await fetch(`${SB_URL}/rest/v1/se_users`, {
+        method: 'POST',
+        headers: sbHeaders(),
+        body: JSON.stringify([{
+          emp_id: String(empId).trim(),
+          name: String(name).trim(),
+          role: role || 'both',
+          pin_hash: pinHash,
+          updated_at: new Date().toISOString()
+        }])
+      });
+      if (!res.ok) throw new Error('فشل حفظ المستخدم في Supabase');
+      return await res.json();
+    }
+
+    async function saveViolationCloud(record) {
+      if (!isCloudConfigured()) throw new Error('لم يتم لصق مفتاح Publishable key بعد');
+      const res = await fetch(`${SB_URL}/rest/v1/se_violations`, {
+        method: 'POST',
+        headers: sbHeaders(),
+        body: JSON.stringify([{
+          id: record.id,
+          seq_code: record.seqCode,
+          created_by_emp_id: record.createdByEmpId || currentUser?.emp_id || DEFAULT_ADMIN.emp_id,
+          status: record.status || 'submitted',
+          updated_at: new Date().toISOString(),
+          payload: record
+        }])
+      });
+      if (!res.ok) throw new Error('فشل حفظ المحضر في Supabase');
+      return await res.json();
+    }
+
+    async function listViolationsCloud() {
+      if (!isCloudConfigured()) throw new Error('لم يتم لصق مفتاح Publishable key بعد');
+      const res = await fetch(`${SB_URL}/rest/v1/se_violations?select=payload&order=updated_at.desc`, {
+        headers: { 'apikey': SB_KEY, 'Authorization': `Bearer ${SB_KEY}` }
+      });
+      if (!res.ok) throw new Error('تعذر جلب المحاضر من Supabase');
+      const rows = await res.json();
+      return rows.map(r => r.payload);
+    }
+
+    async function ensureDefaultAdmin() {
+      const defaultHash = await hashPin(DEFAULT_ADMIN.pin);
+      let users = [];
+      try {
+        users = await listUsersCloud();
+        if (!users.some(u => String(u.emp_id) === DEFAULT_ADMIN.emp_id)) {
+          await upsertUserCloud(DEFAULT_ADMIN.emp_id, DEFAULT_ADMIN.name, DEFAULT_ADMIN.role, DEFAULT_ADMIN.pin);
+          users = await listUsersCloud();
+        }
+        localStorage.setItem(LS_USERS, JSON.stringify(users));
+      } catch (_) {
+        users = JSON.parse(localStorage.getItem(LS_USERS) || '[]');
+        if (!users.some(u => String(u.emp_id) === DEFAULT_ADMIN.emp_id)) {
+          users.push({ emp_id: DEFAULT_ADMIN.emp_id, name: DEFAULT_ADMIN.name, role: DEFAULT_ADMIN.role, pin_hash: defaultHash });
+          localStorage.setItem(LS_USERS, JSON.stringify(users));
+        }
+      }
+      cachedUsers = users;
+      return users;
+    }
+
+    async function handleLogin() {
+      const empId = document.getElementById('loginEmpId').value.trim();
+      const pin = document.getElementById('loginPin').value.trim();
+      if (!empId || !pin) {
+        setStatus('authStatus', 'يرجى إدخال الرقم الوظيفي والرمز السري', true);
+        return;
+      }
+
+      const users = await ensureDefaultAdmin();
+      const pinHash = await hashPin(pin);
+      const found = users.find(u => String(u.emp_id).trim() === empId && u.pin_hash === pinHash);
+
+      if (!found) {
+        setStatus('authStatus', 'بيانات الدخول غير صحيحة', true);
+        return;
+      }
+
+      currentUser = { emp_id: found.emp_id, name: found.name, role: found.role };
+      localStorage.setItem(LS_SESSION, JSON.stringify(currentUser));
+      document.getElementById('loginPin').value = '';
+      enterApp();
+    }
+
+    function logout() {
+      currentUser = null;
+      localStorage.removeItem(LS_SESSION);
+      document.getElementById('appShell').classList.add('hidden');
+      document.getElementById('authCard').classList.remove('hidden');
+      document.getElementById('logoutBtn').style.display = 'none';
+      document.getElementById('sessionBar').textContent = 'غير مسجل الدخول';
+      document.getElementById('loginEmpId').value = '';
+      document.getElementById('loginPin').value = '';
+    }
+
+    async function enterApp() {
+      document.getElementById('authCard').classList.add('hidden');
+      document.getElementById('appShell').classList.remove('hidden');
+      document.getElementById('logoutBtn').style.display = 'inline-block';
+      document.getElementById('sessionBar').textContent = `المستخدم: ${currentUser.name} (${currentUser.emp_id})`;
+      if (!document.getElementById('inspectorName').value) {
+        document.getElementById('inspectorName').value = currentUser.name;
+      }
+      await refreshRecords();
+      await refreshUsers();
+      openRecordFromHash();
+    }
+
+    function switchTab(tab) {
+      ['form', 'records', 'users'].forEach(t => {
+        document.getElementById(`${t}Card`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab${t[0].toUpperCase() + t.slice(1)}Btn`);
+        btn.classList.toggle('active', t === tab);
+        btn.classList.toggle('secondary', t !== tab);
+      });
+    }
+
+    function collectRecord() {
+      const nowIso = new Date().toISOString();
+      const id = currentRecordId || `rec_${Date.now()}`;
+      const seqCode = document.getElementById('seqCode').value.trim() || `SE-${new Date().getFullYear()}-${String(Date.now()).slice(-4)}`;
+      return {
+        id,
+        seqCode,
+        region: document.getElementById('region').value.trim(),
+        feeder: document.getElementById('feeder').value.trim(),
+        workOrder: document.getElementById('workOrder').value.trim(),
+        contractor: document.getElementById('contractor').value.trim(),
+        violationType: document.getElementById('violationType').value,
+        incidentDate: document.getElementById('incidentDate').value,
+        status: document.getElementById('statusField').value,
+        locationDesc: document.getElementById('locationDesc').value.trim(),
+        notes: document.getElementById('notes').value.trim(),
+        inspectorName: document.getElementById('inspectorName').value.trim(),
+        reviewerName: document.getElementById('reviewerName').value.trim(),
+        createdByEmpId: currentUser?.emp_id || DEFAULT_ADMIN.emp_id,
+        savedAt: nowIso
+      };
+    }
+
+    function fillRecord(rec) {
+      currentRecordId = rec.id;
+      document.getElementById('seqCode').value = rec.seqCode || '';
+      document.getElementById('region').value = rec.region || '';
+      document.getElementById('feeder').value = rec.feeder || '';
+      document.getElementById('workOrder').value = rec.workOrder || '';
+      document.getElementById('contractor').value = rec.contractor || '';
+      document.getElementById('violationType').value = rec.violationType || 'حفر بدون تصريح';
+      document.getElementById('incidentDate').value = rec.incidentDate || '';
+      document.getElementById('statusField').value = rec.status || 'submitted';
+      document.getElementById('locationDesc').value = rec.locationDesc || '';
+      document.getElementById('notes').value = rec.notes || '';
+      document.getElementById('inspectorName').value = rec.inspectorName || currentUser?.name || '';
+      document.getElementById('reviewerName').value = rec.reviewerName || '';
+      document.getElementById('seqDisplay').textContent = rec.seqCode || rec.id;
+      document.getElementById('savedAtDisplay').textContent = rec.savedAt ? new Date(rec.savedAt).toLocaleString('ar-SA') : '—';
+      location.hash = `rec=${encodeURIComponent(rec.id)}`;
+    }
+
+    function newViolation() {
+      currentRecordId = null;
+      ['seqCode','region','feeder','workOrder','contractor','incidentDate','locationDesc','notes','reviewerName'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('inspectorName').value = currentUser?.name || '';
+      document.getElementById('seqDisplay').textContent = 'جديد';
+      document.getElementById('savedAtDisplay').textContent = '—';
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+
+    async function saveViolation() {
+      const rec = collectRecord();
+      try {
+        await saveViolationCloud(rec);
+        currentRecordId = rec.id;
+        document.getElementById('seqCode').value = rec.seqCode;
+        document.getElementById('seqDisplay').textContent = rec.seqCode;
+        document.getElementById('savedAtDisplay').textContent = new Date(rec.savedAt).toLocaleString('ar-SA');
+        location.hash = `rec=${encodeURIComponent(rec.id)}`;
+        await refreshRecords();
+        setStatus('formStatus', 'تم حفظ المحضر في Supabase بنجاح');
+      } catch (err) {
+        const backup = JSON.parse(localStorage.getItem(LS_VIOLATIONS) || '[]');
+        const idx = backup.findIndex(r => r.id === rec.id);
+        if (idx >= 0) backup[idx] = rec; else backup.unshift(rec);
+        localStorage.setItem(LS_VIOLATIONS, JSON.stringify(backup));
+        setStatus('formStatus', `${err.message} — تم الحفظ محلياً كنسخة احتياطية`, true);
+      }
+    }
+
+    async function refreshRecords() {
+      try {
+        cachedViolations = await listViolationsCloud();
+        localStorage.setItem(LS_VIOLATIONS, JSON.stringify(cachedViolations));
+        setStatus('recordsStatus', `تمت المزامنة (${cachedViolations.length} محضر)`);
+      } catch (err) {
+        cachedViolations = JSON.parse(localStorage.getItem(LS_VIOLATIONS) || '[]');
+        setStatus('recordsStatus', `${err.message} — عرض النسخة المحلية`, true);
+      }
+      renderRecordsTable();
+    }
+
+    function renderRecordsTable() {
+      const tbody = document.getElementById('recordsBody');
+      if (!cachedViolations.length) {
+        tbody.innerHTML = '<tr><td colspan="6">لا توجد محاضر محفوظة</td></tr>';
+        return;
+      }
+      tbody.innerHTML = cachedViolations.map(r => `
+        <tr>
+          <td>${escapeHtml(r.seqCode || r.id)}</td>
+          <td>${escapeHtml(r.contractor || '—')}</td>
+          <td>${escapeHtml(r.feeder || '—')}</td>
+          <td>${escapeHtml(r.status || 'submitted')}</td>
+          <td>${r.savedAt ? new Date(r.savedAt).toLocaleString('ar-SA') : '—'}</td>
+          <td><button class="secondary" onclick="loadRecordById('${escapeAttr(r.id)}')">فتح</button></td>
+        </tr>
+      `).join('');
+    }
+
+    function loadRecordById(id) {
+      const rec = cachedViolations.find(r => r.id === id);
+      if (!rec) return;
+      fillRecord(rec);
+      switchTab('form');
+    }
+
+    function openRecordFromHash() {
+      const match = location.hash.match(/rec=([^&]+)/);
+      if (!match) return;
+      const id = decodeURIComponent(match[1]);
+      const rec = cachedViolations.find(r => r.id === id);
+      if (rec) {
+        fillRecord(rec);
+        switchTab('form');
+      }
+    }
+
+    function shareRecordLink() {
+      if (!currentRecordId) {
+        setStatus('formStatus', 'احفظ المحضر أولاً لتوليد رابط مشاركة', true);
+        return;
+      }
+      const url = `${location.origin}${location.pathname}#rec=${encodeURIComponent(currentRecordId)}`;
+      navigator.clipboard?.writeText(url);
+      setStatus('formStatus', `تم نسخ الرابط: ${url}`);
+    }
+
+    async function addOrUpdateUser() {
+      const empId = document.getElementById('newEmpId').value.trim();
+      const name = document.getElementById('newEmpName').value.trim();
+      const role = document.getElementById('newEmpRole').value;
+      const pin = document.getElementById('newEmpPin').value.trim();
+      if (!empId || !name || pin.length < 4) {
+        setStatus('usersStatus', 'أدخل الرقم الوظيفي والاسم ورمزاً سرياً من 4 أرقام على الأقل', true);
+        return;
+      }
+      try {
+        await upsertUserCloud(empId, name, role, pin);
+        document.getElementById('newEmpPin').value = '';
+        await refreshUsers();
+        setStatus('usersStatus', 'تم حفظ المستخدم في Supabase بنجاح');
+      } catch (err) {
+        setStatus('usersStatus', err.message, true);
+      }
+    }
+
+    async function refreshUsers() {
+      try {
+        cachedUsers = await listUsersCloud();
+        localStorage.setItem(LS_USERS, JSON.stringify(cachedUsers));
+      } catch (_) {
+        cachedUsers = JSON.parse(localStorage.getItem(LS_USERS) || '[]');
+      }
+      const tbody = document.getElementById('usersBody');
+      tbody.innerHTML = cachedUsers.map(u => `
+        <tr>
+          <td>${escapeHtml(u.emp_id)}</td>
+          <td>${escapeHtml(u.name)}</td>
+          <td>${escapeHtml(u.role)}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="3">لا يوجد مستخدمون</td></tr>';
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify({ violations: cachedViolations }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `mahdar-se-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    }
+    function escapeAttr(s) { return escapeHtml(s).replace(/`/g, '&#96;'); }
+
+    (async function init() {
+      await ensureDefaultAdmin();
+      const savedSession = localStorage.getItem(LS_SESSION);
+      if (savedSession) {
+        try {
+          currentUser = JSON.parse(savedSession);
+          if (currentUser?.emp_id) {
+            await enterApp();
+            return;
+          }
+        } catch (_) {}
+      }
+    })();
+  </script>
+</body>
+</html>
